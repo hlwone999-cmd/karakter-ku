@@ -24,6 +24,11 @@ jobs:
     steps:
       - name: Checkout manual (repo SHA-256)
         run: git clone --depth 1 "https://github.com/${{ github.repository }}.git" .
+      # Wajib: workspace Cargo.toml merujuk ../nusa-framework, sehingga
+      # `cargo metadata` (dipakai cargo & rust-cache) perlu folder tersebut
+      # — walau mirai-core sendiri bebas framework.
+      - name: Clone Transcendence Framework (dependency path ../nusa-framework)
+        run: git clone --depth 1 https://github.com/hlwone999-cmd/nusa-framework-.git ../nusa-framework
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Tes mirai-core
