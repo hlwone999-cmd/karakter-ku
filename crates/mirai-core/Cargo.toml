@@ -1,0 +1,22 @@
+[package]
+name = "mirai-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Logika domain MiraiMirror: penyimpanan lokal, mesin persona, cerita bercabang, progres, arsip"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+flate2 = "1"
+
+# SQLite (bundled: tanpa pustaka sistem) hanya untuk target non-wasm.
+# Di web (wasm32) aplikasi tetap bisa jalan dengan MemStore (memori + storage framework).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[features]
+default = ["sqlite"]
+sqlite = []

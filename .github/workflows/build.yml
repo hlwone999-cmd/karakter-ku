@@ -1,0 +1,103 @@
+# CI MiraiMirror — setiap push menghasilkan artefak yang bisa diunduh
+# di tab Actions: versi Linux, Windows, dan Web (dist/).
+#
+# Catatan APK: CLI framework `build android` belum didukung (ADR-007,
+# "belum diuji sampai jadi APK"), jadi belum ada job APK — artefak yang
+# dihasilkan adalah aplikasi desktop + web.
+name: Build MiraiMirror
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    name: Tes domain (mirai-core + SQLite)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tes mirai-core
+        run: cargo test -p mirai-core
+
+  ui-wasm:
+    name: Cek kompilasi UI (wasm32)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Clone Transcendence Framework (dependency path ../nusa-framework)
+        run: git clone --depth 1 https://github.com/hlwone999-cmd/nusa-framework-.git ../nusa-framework
+      - name: cargo check seluruh workspace (target wasm32)
+        run: cargo check --target wasm32-unknown-unknown --workspace
+
+  web:
+    name: Build web (dist/)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Clone Transcendence Framework (dependency path ../nusa-framework)
+        run: git clone --depth 1 https://github.com/hlwone999-cmd/nusa-framework-.git ../nusa-framework
+      - name: Pasang wasm-bindgen-cli (versi persis dari Cargo.lock)
+        run: |
+          WBGV=$(awk -F'"' '/^name = "wasm-bindgen"$/{f=1;next} f&&/^version/{print $2; exit}' Cargo.lock)
+          echo "wasm-bindgen $WBGV"
+          cargo install wasm-bindgen-cli --version "$WBGV" --locked
+      - name: Pasang CLI framework
+        run: cargo install --path ../nusa-framework/crates/transcendence-cli
+      - name: transcendence build web
+        run: transcendence build web -p miraimirror
+      - name: Unggah artefak web
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiraiMirror-Web
+          path: dist/
+
+  linux:
+    name: Build desktop Linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Pustaka sistem (prasyarat framework)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libxdo-dev
+      - name: Clone Transcendence Framework (dependency path ../nusa-framework)
+        run: git clone --depth 1 https://github.com/hlwone999-cmd/nusa-framework-.git ../nusa-framework
+      - name: Build release
+        run: cargo build -p miraimirror --release
+      - name: Unggah artefak
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiraiMirror-Linux
+          path: target/release/miraimirror
+
+  windows:
+    name: Build desktop Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Clone Transcendence Framework (dependency path ../nusa-framework)
+        run: git clone --depth 1 https://github.com/hlwone999-cmd/nusa-framework-.git ../nusa-framework
+      - name: Build release
+        run: cargo build -p miraimirror --release
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiraiMirror-Windows
+          path: target/release/miraimirror.exe

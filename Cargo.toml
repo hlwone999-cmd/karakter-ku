@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/mirai-core", "crates/miraimirror"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/hlwone999-cmd/transcendence-hlwon-"
+# Selaras dengan Transcendence Framework (ADR-022: MSRV 1.92).
+rust-version = "1.92"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# Transcendence Framework — clone repo sebagai folder tetangga proyek ini:
+#   git clone https://github.com/hlwone999-cmd/nusa-framework-.git ../nusa-framework
+# (cara yang sama dipakai `transcendence new` saat dijalankan di dalam repo.)
+transcendence = { path = "../nusa-framework/crates/transcendence" }
+# Alternatif via git (catatan: repo saat ini berformat objek SHA-256;
+# bila cargo Anda menolaknya — "unknown remote object format 'sha256'" —
+# pakai jalur path di atas):
+# transcendence = { git = "https://github.com/hlwone999-cmd/nusa-framework-.git", branch = "main" }
+mirai-core = { path = "crates/mirai-core" }
+
+[profile.release]
+opt-level = "z"
+lto = true

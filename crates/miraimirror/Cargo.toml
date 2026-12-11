@@ -1,0 +1,15 @@
+[package]
+name = "miraimirror"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "MiraiMirror — aplikasi karakter AI lokal di atas Transcendence Framework"
+
+[dependencies]
+transcendence = { workspace = true }
+mirai-core = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# (opsional di masa depan: TestApp bawaan framework sudah termasuk crate transcendence)
